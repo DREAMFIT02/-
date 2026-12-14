@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Нарисуй героя</title>
+<meta name="description" content="Игра-рисовалка для компании: всем выпадает один мультяшный герой, каждый рисует его втайне, потом рисунки открываются одновременно и все голосуют за лучший.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;800&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffe14d,#1d1a10);--ink:light-dark(#1d1a10,#fff6d0);--soft:light-dark(#5c4f12,#d8cb8f);--panel:light-dark(#fffdf3,#2b2717);--line:light-dark(#1d1a10,#5a5230);--pink:#ff3d7f;--blue:#2b6bff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Unbounded,Rubik,sans-serif;line-height:1.05;margin:0}
+button,input{font:inherit}
+button{min-height:44px;border:2px solid var(--line);border-radius:14px;padding:0 18px;font-weight:700;cursor:pointer;background:var(--panel);color:var(--ink);box-shadow:0 4px 0 var(--line)}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 var(--line)}
+button.go{background:var(--pink);color:#fff}
+button.on{background:var(--blue);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input{min-height:48px;font-size:16px;border-radius:14px;border:2px solid var(--line);background:#fff;color:#1d1a10;padding:0 14px;width:100%}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:1180px;margin:0 auto;padding:22px 16px 10px;display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(32px,6vw,52px);font-weight:800}
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--panel);border:2px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700}
+.chip b{font-family:Unbounded,sans-serif;letter-spacing:.08em}
+</style>
+<header>
+  <h1>Нарисуй героя</h1>
+  <span class="chip" id="roomChip" hidden>Комната <b id="roomCode"></b></span>
+</header>
+
+<style>
+main{max-width:1180px;margin:0 auto;padding:6px 16px 48px}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 6px 0 var(--line)}
+.home{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center}
+@media(max-width:760px){.home{grid-template-columns:minmax(0,1fr)}}
+.hero{font-size:clamp(20px,2.6vw,26px);font-weight:500;line-height:1.35}
+.hero svg{width:100%;max-width:460px;display:block;margin-top:14px}
+.form{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1 1 140px}
+label span{display:block;font-size:14px;color:var(--soft);margin-bottom:4px;font-weight:500}
+.err{color:#c4002f;font-weight:700;margin:0}
+.steps{margin:14px 0 0;padding-left:20px;font-size:16px}
+</style>
+<main>
+  <section id="sHome" class="home">
+    <div>
+      <p class="hero">Всем в комнате выпадает один и тот же мультяшный герой. Каждый рисует его втайне, по сигналу таймера рисунки открываются у всех сразу — и вы выбираете лучший.</p>
+      <svg viewBox="0 0 460 220" aria-hidden="true">
+        <g transform="rotate(-6 110 110)"><rect x="20" y="30" width="170" height="150" rx="12" fill="#fff" stroke="#1d1a10" stroke-width="3"/><circle cx="105" cy="100" r="40" fill="none" stroke="#2b6bff" stroke-width="5"/><circle cx="92" cy="92" r="5"/><circle cx="118" cy="92" r="5"/><path d="M88 112q17 14 34 0" fill="none" stroke="#1d1a10" stroke-width="4" stroke-linecap="round"/><path d="M70 66l-12-22M140 66l12-22" stroke="#2b6bff" stroke-width="5" stroke-linecap="round"/></g>
+        <g transform="rotate(5 340 110)"><rect x="255" y="30" width="170" height="150" rx="12" fill="#fff" stroke="#1d1a10" stroke-width="3"/><path d="M300 150q40-110 80 0z" fill="#ff3d7f" stroke="#1d1a10" stroke-width="3"/><circle cx="327" cy="118" r="4"/><circle cx="352" cy="118" r="4"/><path d="M330 135q10 7 20 0" fill="none" stroke="#1d1a10" stroke-width="3"/></g>
+        <g><circle cx="225" cy="190" r="22" fill="#ff3d7f" stroke="#1d1a10" stroke-width="3"/><text x="225" y="198" text-anchor="middle" font-family="Unbounded,sans-serif" font-size="20" fill="#fff">★</text></g>
+      </svg>
+    </div>
+    <div class="card form">
+      <label><span>Твоё имя</span><input id="name" maxlength="18" placeholder="Например, Айсана" autocomplete="nickname"></label>
+      <button class="go" id="create">Создать комнату</button>
+      <div class="row" style="align-items:end">
+        <label><span>Или войди по коду друга</span><input id="code" maxlength="6" placeholder="AB3K" autocapitalize="characters" autocomplete="off"></label>
+        <button id="join" style="flex:0 0 auto">Войти</button>
+      </div>
+      <p class="err" id="err" hidden></p>
+      <ol class="steps">
+        <li>Создай комнату и скажи друзьям код</li>
+        <li>Ведущий выбирает время: от 1 до 7 минут</li>
+        <li>Рисуете одного героя, не видя чужих рисунков</li>
+        <li>Голосуете за лучший рисунок</li>
+      </ol>
+    </div>
+  </section>
+
+<style>
+.players{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.players span{background:var(--bg);border:2px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:500}
+.lobby{display:grid;gap:18px;max-width:720px}
+.times{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.times button{font-family:Unbounded,sans-serif;font-size:clamp(13px,2.4vw,18px);min-height:56px;padding:0 4px}
+.note{color:var(--soft);margin:8px 0 0;font-size:15px}
+</style>
+  <section id="sLobby" class="lobby" hidden>
+    <div class="card">
+      <h2 style="font-size:24px">Кто в комнате</h2>
+      <div class="players" id="lPlayers"></div>
+      <p class="note">Друзья открывают эту же страницу и вводят код <b id="lCode"></b> — или просто отправь им ссылку:</p>
+      <div class="row" style="margin-top:10px"><button id="copy">Скопировать ссылку на комнату</button></div>
+      <p class="note">Ведущий, не закрывай эту вкладку: пока она открыта, комната работает.</p>
+    </div>
+    <div class="card">
+      <h2 style="font-size:24px">Время на рисунок</h2>
+      <div class="times" id="times" style="margin-top:12px"></div>
+      <p class="note" id="hostNote"></p>
+      <div class="row" style="margin-top:14px"><button class="go" id="start">Начать раунд</button></div>
+    </div>
+  </section>
+
+<style>
+.dtop{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.who{flex:1 1 260px}
+.who small{display:block;color:var(--soft);font-weight:500}
+.who .big{font-size:clamp(26px,4.5vw,42px)}
+.timer{font-family:Unbounded,sans-serif;font-size:clamp(28px,5vw,44px);background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:4px 16px;min-width:5ch;text-align:center}
+.timer.low{background:var(--pink);color:#fff}
+.dwrap{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:14px;align-items:start}
+@media(max-width:760px){.dwrap{grid-template-columns:minmax(0,1fr)}}
+#pad{width:100%;aspect-ratio:4/3;background:#fff;border:3px solid var(--line);border-radius:18px;touch-action:none;cursor:crosshair;display:block}
+.tools{display:flex;flex-direction:column;gap:12px}
+@media(max-width:760px){.tools{flex-direction:row;flex-wrap:wrap}.tools>*{flex:1 1 200px}}
+.pal{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.pal b{aspect-ratio:1;border-radius:50%;border:2px solid var(--line);cursor:pointer;min-height:28px}
+.pal b.on{outline:3px solid var(--blue);outline-offset:2px}
+.dwrap{grid-template-columns:minmax(0,1fr) 250px}
+@media(max-width:760px){.dwrap{grid-template-columns:minmax(0,1fr)}}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.modes button{padding:0 4px;font-size:14px}
+.pick span{font-size:14px;margin-bottom:2px}
+input[type=color]{padding:3px;height:44px;cursor:pointer}
+input[type=range]{border:0;background:none;padding:0;min-height:32px;accent-color:var(--pink);cursor:pointer}
+.prev{height:76px;display:grid;place-items:center;background:#fff;border:2px solid var(--line);border-radius:12px}
+.prev i{display:block;border-radius:50%;max-width:70px;max-height:70px;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--pink);color:#fff;font-weight:700;padding:10px 18px;border-radius:14px;border:2px solid #1d1a10;z-index:9}
+</style>
+  <section id="sDraw" hidden>
+    <div class="dtop">
+      <div class="who"><small>Рисуем:</small><div class="big" id="dChar"></div></div>
+      <div class="timer" id="dTimer">0:00</div>
+      <button id="change">Не знаю его — поменять</button>
+    </div>
+    <div class="dwrap">
+      <canvas id="pad" width="800" height="600" aria-label="Холст для рисования"></canvas>
+      <div class="tools">
+        <div class="card" style="padding:12px;display:flex;flex-direction:column;gap:10px">
+          <div class="modes" id="modes">
+            <button data-m="brush">Кисть</button><button data-m="erase">Ластик</button><button data-m="fill">Заливка</button>
+          </div>
+          <div class="pal" id="pal"></div>
+          <label class="pick"><span>Любой другой цвет</span><input type="color" id="custom" value="#00a6a6"></label>
+        </div>
+        <div class="card" style="padding:12px;display:flex;flex-direction:column;gap:8px">
+          <label class="pick"><span>Толщина: <b id="sizeVal">10</b></span><input type="range" id="size" min="2" max="70" value="10"></label>
+          <div class="prev"><i id="sizePrev"></i></div>
+          <div class="row"><button id="undo">Назад</button><button id="clear">Очистить</button></div>
+        </div>
+        <p class="note" style="margin:0">Остальные не видят твой рисунок, пока не кончится время.</p>
+      </div>
+    </div>
+  </section>
+
+<style>
+.center{max-width:640px;margin:30px auto;text-align:center}
+.center .big{font-size:clamp(26px,5vw,40px);margin-bottom:10px}
+</style>
+  <section id="sWait" class="center card" hidden>
+    <div class="big">Время вышло!</div>
+    <p id="wText">Собираем рисунки…</p>
+  </section>
+
+<style>
+.ghead{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.ghead .big{font-size:clamp(24px,4vw,36px)}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px}
+.pic{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:10px;box-shadow:0 5px 0 var(--line);display:flex;flex-direction:column;gap:8px;animation:pop .45s cubic-bezier(.3,1.5,.6,1) both}
+.pic img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#fff;border-radius:12px;border:2px solid var(--line);display:block}
+.pic .meta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700}
+.pic.mine{border-style:dashed}
+.pic.pick{outline:4px solid var(--blue);outline-offset:2px}
+.pic.win{background:var(--pink);color:#fff}
+.votes{font-family:Unbounded,sans-serif;font-size:20px}
+.crown{font-family:Unbounded,sans-serif;font-size:14px}
+@keyframes pop{from{transform:scale(.6) rotate(-4deg);opacity:0}}
+</style>
+  <section id="sVote" hidden>
+    <div class="ghead">
+      <div><div class="big" id="vTitle"></div><p class="note" id="vNote" style="margin-top:6px"></p></div>
+      <button id="force" hidden>Показать итоги</button>
+    </div>
+    <div class="gal" id="gal"></div>
+  </section>
+
+  <section id="sRes" hidden>
+    <div class="ghead">
+      <div><div class="big" id="rTitle"></div><p class="note" id="rNote" style="margin-top:6px"></p></div>
+      <button class="go" id="next" hidden>Новый раунд</button>
+    </div>
+    <div class="gal" id="rgal"></div>
+  </section>
+
+</main>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const CHARS=['Губка Боб','Патрик Стар','Шрек','Осёл из «Шрека»','Кот в сапогах','Микки Маус','Минни Маус','Дональд Дак','Гуфи','Пикачу','Винни-Пух','Пятачок','Иа-Иа','Тигра','Чебурашка','Крокодил Гена','Волк из «Ну, погоди!»','Заяц из «Ну, погоди!»','Маша из «Маши и Медведя»','Медведь из «Маши и Медведя»','Лунтик','Крош из «Смешариков»','Нюша из «Смешариков»','Кот Матроскин','Пёс Шарик','Почтальон Печкин','Карлсон','Кот Леопольд','Симба','Тимон','Пумба','Рыбка Немо','Дори','Снеговик Олаф','Эльза','Базз Лайтер','Шериф Вуди','Молния Маккуин','Миньон','Грю','Гомер Симпсон','Барт Симпсон','Скуби-Ду','Том из «Тома и Джерри»','Джерри','Багз Банни','Твити','Ёжик Соник','Стич','Майк Вазовски','Салли из «Корпорации монстров»','ВАЛЛ-И','Рапунцель','Моана','Мауи','Русалочка Ариэль','Белоснежка','Золушка','Слонёнок Дамбо','Оленёнок Бэмби','Чип','Дейл','Джинн из «Аладдина»','Свинка Пеппа','Гонщик из «Щенячьего патруля»','Кунг-фу Панда По','Финн из «Времени приключений»','Пёс Джейк','Рик Санчез','Морти','Утконос Перри','Диппер Пайнс','Мэйбл Пайнс','Кот Гарфилд','Снупи','Розовая пантера','Тоторо','Смурфик','Ёжик в тумане','Нолик из «Фиксиков»','Даша-путешественница','Кролик Роджер','Беззубик','Дракон Мушу','Гадкий утёнок'];
+const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',MINS=[1,2,3,5,7],GRACE=12000;
+const COLORS=['#1d1a10','#ffffff','#e53935','#ff3d7f','#ff9800','#ffd600','#8bc34a','#1e9e57','#29b6f6','#2b6bff','#7e57c2','#8d5a3b','#ffcc99','#9e9e9e'];
+let net=null,hostConn=null,conns=new Map(),amHost=false,myId='',code='',R=null,players=[],plist=[],P=new Map(),imgs=new Map(),seenCv=null,galKey='',resKey='',joinT=null;
+const PREFIX='risuy-geroya-v1-';
+const mine={n:'',r:0,iv:'',vote:'',vr:''};
+const okImg=s=>typeof s==='string'&&s.length<300000&&/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(s);
+const nm=p=>String(p&&p.n||'Игрок').slice(0,18);
+
+function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2600)}
+function err(t){$('err').textContent=t;$('err').hidden=!t}
+function toHost(m){if(amHost)hostRecv(myId,m);else if(hostConn&&hostConn.open)hostConn.send(m)}
+function save(){toHost({t:'me',n:mine.n,r:mine.r,vote:mine.vote,vr:mine.vr})}
+function act(a,x){toHost({t:'act',a,x})}
+const randChar=except=>{let c;do{c=CHARS[Math.floor(Math.random()*CHARS.length)]}while(c===except&&CHARS.length>1);return c};
+
+// ---------- холст ----------
+const pad=$('pad'),g=pad.getContext('2d');
+let strokes=[],cur=null,color=COLORS[0],size=10,mode='brush';
+function repaint(){g.fillStyle='#fff';g.fillRect(0,0,800,600);for(const s of strokes)s.f?flood(s):drawStroke(s)}
+function drawStroke(s){g.strokeStyle=s.c;g.fillStyle=s.c;g.lineWidth=s.w;g.lineCap=g.lineJoin='round';
+  if(s.p.length===1){g.beginPath();g.arc(s.p[0][0],s.p[0][1],s.w/2,0,7);g.fill();return}
+  g.beginPath();g.moveTo(s.p[0][0],s.p[0][1]);for(let i=1;i<s.p.length;i++)g.lineTo(s.p[i][0],s.p[i][1]);g.stroke()}
+function flood(op){
+  const W=800,H=600,x0=op.x|0,y0=op.y|0;if(x0<0||y0<0||x0>=W||y0>=H)return false;
+  const im=g.getImageData(0,0,W,H),d=im.data,i0=(y0*W+x0)*4,tr=d[i0],tg=d[i0+1],tb=d[i0+2];
+  const n=parseInt(op.c.slice(1),16),fr=n>>16&255,fg=n>>8&255,fb=n&255;
+  if(Math.abs(tr-fr)+Math.abs(tg-fg)+Math.abs(tb-fb)<12)return false;
+  const T=120,seen=new Uint8Array(W*H);
+  const ok=p=>{if(seen[p])return false;const i=p*4;return Math.abs(d[i]-tr)+Math.abs(d[i+1]-tg)+Math.abs(d[i+2]-tb)<=T};
+  const st=[y0*W+x0];
+  while(st.length){
+    const p=st.pop();if(!ok(p))continue;const y=(p/W)|0,x=p-y*W;
+    let l=x,r=x;while(l>0&&ok(y*W+l-1))l--;while(r<W-1&&ok(y*W+r+1))r++;
+    let up=false,dn=false;
+    for(let i=l;i<=r;i++){const q=y*W+i;seen[q]=1;const k=q*4;d[k]=fr;d[k+1]=fg;d[k+2]=fb;d[k+3]=255;
+      if(y>0){if(ok(q-W)){if(!up){st.push(q-W);up=true}}else up=false}
+      if(y<H-1){if(ok(q+W)){if(!dn){st.push(q+W);dn=true}}else dn=false}}
+  }
+  g.putImageData(im,0,0);return true;
+}
+const pt=e=>{const r=pad.getBoundingClientRect();return[(e.clientX-r.left)/r.width*800,(e.clientY-r.top)/r.height*600]};
+pad.addEventListener('pointerdown',e=>{if(phase()!=='draw')return;const p=pt(e);
+  if(mode==='fill'){const op={f:1,x:Math.round(p[0]),y:Math.round(p[1]),c:color};if(flood(op))strokes.push(op);return}
+  pad.setPointerCapture(e.pointerId);cur={c:mode==='erase'?'#ffffff':color,w:mode==='erase'?size*1.6:size,p:[p]};strokes.push(cur);drawStroke(cur)});
+pad.addEventListener('pointermove',e=>{if(!cur)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of evs)cur.p.push(pt(ev));
+  const p=cur.p;g.strokeStyle=cur.c;g.lineWidth=cur.w;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(...p[Math.max(0,p.length-evs.length-1)]);for(let i=Math.max(0,p.length-evs.length);i<p.length;i++)g.lineTo(...p[i]);g.stroke()});
+const endStroke=()=>{cur=null};pad.addEventListener('pointerup',endStroke);pad.addEventListener('pointercancel',endStroke);
+$('pal').innerHTML=COLORS.map(c=>`<b data-c="${c}" style="background:${c}" role="button" tabindex="0" aria-label="Цвет"></b>`).join('');
+const pickColor=c=>{color=c;if(mode==='erase')mode='brush';syncTools()};
+$('pal').onclick=e=>{const b=e.target.closest('b');if(b)pickColor(b.dataset.c)};
+$('pal').onkeydown=e=>{const b=e.target.closest('b');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pickColor(b.dataset.c)}};
+$('custom').addEventListener('input',e=>pickColor(e.target.value));
+$('modes').onclick=e=>{const b=e.target.closest('button');if(b){mode=b.dataset.m;syncTools()}};
+$('size').addEventListener('input',e=>{size=+e.target.value;syncTools()});
+$('undo').onclick=()=>{strokes.pop();repaint()};
+$('clear').onclick=()=>{strokes=[];repaint()};
+function syncTools(){
+  for(const b of $('pal').children)b.classList.toggle('on',mode!=='erase'&&b.dataset.c===color);
+  for(const b of $('modes').children)b.classList.toggle('on',b.dataset.m===mode);
+  $('sizeVal').textContent=size;const w=mode==='erase'?size*1.6:size,pv=$('sizePrev');
+  pv.style.width=pv.style.height=Math.max(2,w)+'px';pv.style.background=mode==='erase'?'#fff':color;
+  pad.style.cursor=mode==='fill'?'cell':'crosshair';
+}
+syncTools();repaint();
+function exportImg(){
+  const c=document.createElement('canvas');c.width=640;c.height=480;c.getContext('2d').drawImage(pad,0,0,640,480);
+  for(const q of[.72,.55,.4]){let s=c.toDataURL('image/webp',q);if(!s.startsWith('data:image/webp'))s=c.toDataURL('image/jpeg',q);if(s.length<240000)return s}
+  return c.toDataURL('image/jpeg',.3);
+}
+
+// ---------- состояние ----------
+const iv=()=>R?R.round+'.'+R.cv:'';
+const part=()=>R?players.filter(p=>p.r===R.round):[];
+const subs=()=>part().filter(p=>p.iv===iv()&&okImg(p.img));
+function phase(){
+  if(!R)return'home';
+  if(R.phase==='lobby')return'lobby';
+  if(R.phase==='results')return'results';
+  const now=Date.now(),end=+R.endsAt||0;
+  if(now<end)return'draw';
+  const P=part(),S=subs();
+  if(S.length<P.length&&now<end+GRACE)return'wait';
+  if(S.length<2)return'results';
+  const voted=S.filter(p=>p.vr===iv()&&p.vote).length;
+  return voted>=S.length?'results':'vote';
+}
+const isHost=()=>!!R&&amHost;
+
+function render(){
+  const ph=phase();
+  for(const[id,p]of[['sHome','home'],['sLobby','lobby'],['sDraw','draw'],['sWait','wait'],['sVote','vote'],['sRes','results']])$(id).hidden=ph!==p;
+  $('roomChip').hidden=!R;$('roomCode').textContent=code;
+  
+  if(!R)return;
+  if(ph==='lobby'){
+    const P=part();$('lPlayers').innerHTML='';for(const p of P){const s=document.createElement('span');s.textContent=nm(p)+(p.id===myId?' (ты)':'')+(p.id===R.host?' · ведущий':'');$('lPlayers').append(s)}
+    $('lCode').textContent=code;
+    $('times').innerHTML=MINS.map(m=>`<button data-m="${m}" class="${+R.mins===m?'on':''}" ${isHost()?'':'disabled'}>${m} мин</button>`).join('');
+    $('start').hidden=!isHost();
+    $('hostNote').textContent=isHost()?(P.length<2?'Можно начать и одному, но веселее хотя бы вдвоём.':'Все на месте? Жми «Начать раунд».'):'Время выбирает ведущий — ждём, когда он начнёт раунд.';
+  }
+  if(ph==='draw')$('dChar').textContent=R.char||'';
+  if(ph==='wait'){const P=part(),S=subs();$('wText').textContent=`Собираем рисунки… ${S.length} из ${P.length}`}
+  if(ph==='vote')renderVote();
+  if(ph==='results')renderRes();
+}
+
+function order(list){const h=s=>{let x=0;for(const c of s)x=(x*31+c.charCodeAt(0))|0;return x};return[...list].sort((a,b)=>h(a.id+iv())-h(b.id+iv()))}
+function card(p,i,extra){
+  const d=document.createElement('div');d.className='pic';d.style.animationDelay=(i*90)+'ms';
+  const im=document.createElement('img');im.src=p.img;im.alt='Рисунок';d.append(im);
+  const m=document.createElement('div');m.className='meta';d.append(m);extra(d,m);return d;
+}
+function renderVote(){
+  const S=order(subs()),voted=S.filter(p=>p.vr===iv()&&p.vote).length;
+  $('vTitle').textContent=`Чей «${R.char}» лучше?`;
+  $('vNote').textContent=(mine.vr===iv()&&mine.vote?'Голос принят. ':'Выбери лучший рисунок (свой нельзя). ')+`Проголосовали ${voted} из ${S.length}.`;
+  $('force').hidden=!isHost();
+  const key=S.map(p=>p.id).join()+'|'+(mine.vr===iv()?mine.vote:'');if(key===galKey)return;
+  const first=!galKey.startsWith(S.map(p=>p.id).join()+'|');galKey=key;
+  const gal=$('gal');gal.innerHTML='';
+  S.forEach((p,i)=>gal.append(card(p,first?i:0,(d,m)=>{
+    if(!first)d.style.animation='none';
+    const t=document.createElement('span');t.textContent=p.id===myId?'Твой рисунок':`Рисунок ${i+1}`;m.append(t);
+    if(p.id===myId){d.classList.add('mine');return}
+    const picked=mine.vr===iv()&&mine.vote===p.id;if(picked)d.classList.add('pick');
+    const b=document.createElement('button');b.textContent=picked?'Твой выбор ★':'Голосую';b.className=picked?'on':'';
+    b.onclick=()=>{mine.vote=p.id;mine.vr=iv();save();render()};m.append(b);
+  })));
+}
+function renderRes(){
+  const S=subs(),tally={};for(const p of S)if(p.vr===iv()&&p.vote&&p.vote!==p.id)tally[p.vote]=(tally[p.vote]||0)+1;
+  const list=[...S].sort((a,b)=>(tally[b.id]||0)-(tally[a.id]||0));
+  const top=list.length?(tally[list[0].id]||0):0,winners=list.filter(p=>top>0&&(tally[p.id]||0)===top);
+  $('rTitle').textContent=!S.length?'Рисунков нет':winners.length===1?`Лучший рисунок — у ${nm(winners[0])}!`:winners.length>1?'Ничья между лучшими!':S.length===1?`Вот что вышло: ${R.char}`:'Голосов не было';
+  $('rNote').textContent=`Персонаж раунда: ${R.char}`;
+  $('next').hidden=!isHost();
+  const key=list.map(p=>p.id+':'+(tally[p.id]||0)).join();if(key===resKey)return;resKey=key;
+  const gal=$('rgal');gal.innerHTML='';
+  list.forEach((p,i)=>gal.append(card(p,i,(d,m)=>{
+    if(winners.includes(p))d.classList.add('win');
+    const t=document.createElement('span');t.textContent=nm(p)+(p.id===myId?' (ты)':'');m.append(t);
+    const v=document.createElement('span');v.className='votes';v.textContent='★ '+(tally[p.id]||0);m.append(v);
+    if(winners.includes(p)){const c=document.createElement('span');c.className='crown';c.textContent='Победитель';d.insertBefore(c,d.firstChild)}
+  })));
+}
+
+// ---------- таймер ----------
+let lastPh='';
+setInterval(()=>{
+  if(!R)return;const ph=phase();
+  if(ph==='draw'){const left=Math.max(0,Math.ceil((R.endsAt-Date.now())/1000));$('dTimer').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');$('dTimer').classList.toggle('low',left<=10)}
+  if(R.phase==='draw'&&Date.now()>=R.endsAt&&mine.iv!==iv()&&mine.r===R.round){mine.iv=iv();const img=exportImg();imgs.set(myId,{iv:mine.iv,img});toHost({t:'img',iv:mine.iv,img})}
+  if(ph!==lastPh||ph==='wait'){if(ph==='vote'&&lastPh!=='vote')galKey='';if(ph==='results'&&lastPh!=='results')resKey='';lastPh=ph;render()}
+},250);
+
+// ---------- сеть (PeerJS, без аккаунтов) ----------
+function setPlayers(list){plist=list;players=list.map(p=>{const im=imgs.get(p.id);return{...p,img:im&&im.iv===p.iv?im.img:''}})}
+function roomChanged(){
+  if(mine.r!==R.round){mine.r=R.round;mine.vote='';save()}
+  const k=iv();
+  if(R.phase==='draw'&&seenCv!==k){if(seenCv&&seenCv.split('.')[0]===String(R.round))toast('Персонаж сменился — рисуем заново!');strokes=[];repaint();seenCv=k}
+  render();
+}
+// --- ведущий хранит состояние ---
+function snapshot(){return{t:'state',R:{host:myId,phase:R.phase,round:R.round,cv:R.cv,mins:R.mins,char:R.char,left:R.endsAt-Date.now()},P:[...P.values()].map(p=>({id:p.id,n:p.n,r:p.r,iv:p.iv||'',vote:p.vote||'',vr:p.vr||''}))}}
+function broadcast(){const st=snapshot();for(const c of conns.values())if(c.open)c.send(st);setPlayers(st.P);roomChanged()}
+function hostRecv(id,m){
+  if(!m||typeof m!=='object'||!R)return;let p=P.get(id);
+  if(m.t==='me'){p=p||{id};p.n=String(m.n||'Игрок').slice(0,18);p.r=+m.r||0;p.vote=String(m.vote||'').slice(0,40);p.vr=String(m.vr||'').slice(0,20);P.set(id,p);broadcast()}
+  else if(m.t==='img'&&p&&okImg(m.img)){p.iv=String(m.iv||'').slice(0,20);imgs.set(id,{iv:p.iv,img:m.img});const out={t:'img',id,iv:p.iv,img:m.img};for(const c of conns.values())if(c.open)c.send(out);broadcast()}
+  else if(m.t==='act'){
+    const H=id===myId,now=Date.now();
+    if(m.a==='mins'&&H&&MINS.includes(+m.x))R.mins=+m.x;
+    else if(m.a==='start'&&H){R.phase='draw';R.char=randChar(R.char);R.cv++;R.endsAt=now+R.mins*60000}
+    else if(m.a==='change'&&R.phase==='draw'&&now<R.endsAt){R.char=randChar(R.char);R.cv++;R.endsAt=now+R.mins*60000}
+    else if(m.a==='force'&&H)R.phase='results';
+    else if(m.a==='next'&&H){R.phase='lobby';R.round++}
+    else return;
+    broadcast();
+  }
+}
+// --- игрок получает состояние ---
+function clientRecv(m){
+  if(!m||typeof m!=='object')return;
+  if(m.t==='state'&&m.R){const r=m.R;
+    R={host:String(r.host||''),phase:['lobby','draw','results'].includes(r.phase)?r.phase:'lobby',round:+r.round||1,cv:+r.cv||0,mins:MINS.includes(+r.mins)?+r.mins:2,char:String(r.char||'').slice(0,60),endsAt:Date.now()+(+r.left||0)};
+    setPlayers(Array.isArray(m.P)?m.P.slice(0,40).map(p=>({id:String(p.id),n:p.n,r:+p.r,iv:String(p.iv||''),vote:String(p.vote||''),vr:String(p.vr||'')})):[]);
+    if(joinT){clearTimeout(joinT);joinT=null;$('create').disabled=$('join').disabled=false}
+    roomChanged();
+  }else if(m.t==='img'&&okImg(m.img)){imgs.set(String(m.id),{iv:String(m.iv),img:m.img});setPlayers(plist);render()}
+}
+const peerOpts={debug:0};
+function needName(){mine.n=$('name').value.trim().slice(0,18);if(!mine.n){$('name').focus();err('Сначала напиши своё имя');return false}try{localStorage.setItem('drname',mine.n)}catch(e){}return true}
+function busy(b){$('create').disabled=$('join').disabled=b}
+function createRoom(tries=0){
+  err('');if(!window.Peer)return err('Не загрузилась библиотека для связи. Проверь интернет и обнови страницу.');
+  if(!tries&&!needName())return;
+  leave(true);busy(true);
+  let c='';for(let i=0;i<4;i++)c+=ABC[Math.floor(Math.random()*ABC.length)];
+  const pr=new Peer(PREFIX+c.toLowerCase(),peerOpts);net=pr;
+  pr.on('open',id=>{if(net!==pr)return;amHost=true;myId=id;code=c;busy(false);
+    R={host:id,phase:'lobby',round:1,cv:0,mins:2,char:'',endsAt:0};P.clear();imgs.clear();mine.r=0;
+    try{history.replaceState(null,'','#'+c.toLowerCase())}catch(e){}
+    save();});
+  pr.on('connection',cn=>{
+    cn.on('open',()=>{conns.set(cn.peer,cn);cn.send(snapshot());for(const[id,im]of imgs)if(im.iv===iv())cn.send({t:'img',id,iv:im.iv,img:im.img})});
+    cn.on('data',m=>hostRecv(cn.peer,m));
+    const gone=()=>{if(conns.get(cn.peer)===cn){conns.delete(cn.peer);P.delete(cn.peer);broadcast()}};
+    cn.on('close',gone);cn.on('error',gone);
+  });
+  pr.on('disconnected',()=>{if(net===pr&&!pr.destroyed)setTimeout(()=>{try{pr.reconnect()}catch(e){}},1500)});
+  pr.on('error',e=>{if(net!==pr)return;
+    if(e.type==='unavailable-id'&&tries<4){pr.destroy();net=null;return createRoom(tries+1)}
+    if(amHost&&e.type==='peer-unavailable')return;
+    busy(false);if(!amHost){err('Не получилось создать комнату: нет связи с сервером. Попробуй ещё раз.');leave(true);render()}else toast('Связь барахлит…')});
+}
+function joinRoom(raw){
+  err('');if(!window.Peer)return err('Не загрузилась библиотека для связи. Проверь интернет и обнови страницу.');
+  if(!needName())return;
+  const c=raw.trim().toUpperCase();if(!/^[A-Z0-9]{4}$/.test(c))return err('Код — 4 буквы или цифры, например AB3K');
+  leave(true);busy(true);
+  const pr=new Peer(peerOpts);net=pr;
+  const fail=t=>{if(net!==pr)return;busy(false);err(t);leave(true);render()};
+  joinT=setTimeout(()=>fail('Комната не отвечает. Проверь код и что у ведущего открыта игра.'),20000);
+  pr.on('open',id=>{if(net!==pr)return;myId=id;code=c;
+    const cn=pr.connect(PREFIX+c.toLowerCase(),{reliable:true});hostConn=cn;
+    cn.on('open',()=>{save();try{history.replaceState(null,'','#'+c.toLowerCase())}catch(e){}});
+    cn.on('data',clientRecv);
+    cn.on('close',()=>{if(hostConn===cn){toast('Ведущий вышел — комната закрылась');leave()}});
+  });
+  pr.on('error',e=>{if(e.type==='peer-unavailable')fail('Комната с таким кодом не найдена');else if(!R)fail('Не получилось подключиться. Попробуй ещё раз.')});
+}
+function leave(quiet){
+  if(joinT){clearTimeout(joinT);joinT=null}
+  const n=net;net=null;hostConn=null;for(const c of conns.values())try{c.close()}catch(e){}conns.clear();
+  if(n)try{n.destroy()}catch(e){}
+  amHost=false;R=null;players=[];plist=[];P.clear();imgs.clear();seenCv=null;galKey=resKey='';mine.r=0;mine.iv='';mine.vote='';mine.vr='';
+  if(!quiet)render();
+}
+addEventListener('pagehide',()=>{if(net)try{net.destroy()}catch(e){}});
+
+$('create').onclick=()=>createRoom();
+$('join').onclick=()=>joinRoom($('code').value);
+$('code').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom($('code').value)});
+$('times').onclick=e=>{const b=e.target.closest('button');if(b&&isHost())act('mins',+b.dataset.m)};
+$('start').onclick=()=>{if(isHost())act('start')};
+$('change').onclick=()=>{if(phase()==='draw')act('change')};
+$('force').onclick=()=>{if(isHost())act('force')};
+$('next').onclick=()=>{if(isHost())act('next')};
+$('copy').onclick=()=>{const u=location.href.split('#')[0]+'#'+code.toLowerCase();
+  if(navigator.clipboard)navigator.clipboard.writeText(u).then(()=>toast('Ссылка скопирована — отправь друзьям!'),()=>toast(u));else toast(u)};
+
+try{$('name').value=localStorage.getItem('drname')||''}catch(e){}
+const h=(location.hash||'').slice(1);if(/^[a-z0-9]{4}$/i.test(h))$('code').value=h.toUpperCase();
+render();
+}
+</script>
+</body>
+</html>
